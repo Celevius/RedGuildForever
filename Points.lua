@@ -382,7 +382,8 @@ function ns.RebuildFromRoster()
         local name, _, rankIndex, _, _, _, _, _, online, _, classFile = GetGuildRosterInfo(i)
         if name then
             local full = ns.FullName(name)
-            members[full] = { index = i, rank = rankIndex, class = classFile, online = online }
+            -- raw: the name exactly as the game wrote it, to invite or whisper
+            members[full] = { index = i, rank = rankIndex, class = classFile, online = online, raw = name }
             lookup[full:lower()] = full
         end
     end

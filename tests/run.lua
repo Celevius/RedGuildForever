@@ -2324,7 +2324,7 @@ test("settings and rules are in the game's Options, not in the addon window", fu
     eq(W.openedCategory, W.categories[2])
     -- the addon window only has the four tabs for the game itself
     ns.ToggleStandings(ns.TAB.data)
-    eq(#ns.mainFrame.pages, 6)
+    eq(#ns.mainFrame.pages, 7)
     eq(ns.TAB.settings, nil) eq(ns.TAB.rules, nil)
     -- during a fight the game refuses to open the Options, the addon says where to click
     _G.Settings.OpenToCategory = function() error("blocked in combat") end
@@ -2496,7 +2496,7 @@ test("a calmer main window: members see the standings only, your own row, bars a
     eq(f.selectedTab, ns.TAB.standings)
     eq(f.Tabs[ns.TAB.standings]:IsShown(), true)
     eq(f.Tabs[ns.TAB.loot]:IsShown(), true, "members get the loot history too")
-    for i = 3, 6 do eq(f.Tabs[i]:IsShown(), false, "no tab " .. i .. " for members") end
+    for i = 3, 7 do eq(f.Tabs[i]:IsShown(), false, "no tab " .. i .. " for members") end
     eq(f.pages[ns.TAB.history]:IsShown(), false)
     eq(f.standingsButtons:IsShown(), false)
     noErrors()
@@ -3059,6 +3059,194 @@ test("production: a new guild, the guild leader links alts and runs everything o
     noErrors()
 end)
 
+
+------------------------------------------------------------------------
+-- Raid plan
+------------------------------------------------------------------------
+-- a bigger guild, everyone online
+local function bigGuild()
+    local roster = guild()
+    for i = 1, 14 do table.insert(roster, { "Raider Number" .. i, 4, "", ({ "WARRIOR", "PRIEST", "MAGE", "ROGUE" })[i % 4 + 1] }) end
+    return roster
+end
+
+local function openPlanner()
+    ns.ToggleStandings(ns.TAB.plan)
+    return ns.mainFrame.pages[ns.TAB.plan]
+end
+
+test("raid plan: editors put players into groups by drag and drop and by clicks", function()
+    setup(bigGuild())
+    local page = openPlanner()
+    eq(page:IsShown(), true, "the editor has the tab")
+    eq(ns.mainFrame.Tabs[ns.TAB.plan]:IsShown(), true)
+    -- the guild list, everyone not planned yet
+    local function row(name)
+        for i, e in ipairs(page.shown) do
+            if ns.ShortName(e.name) == name then return page.list:Row(i) end
+        end
+    end
+    local lisa = row("Lisa Brightwater")
+    assert(lisa, "Lisa is in the guild list")
+    -- drag Lisa onto group 2, slot 3
+    lisa:GetScript("OnDragStart")(lisa)
+    ns.PlanDrop(page.groups[2].slots[3])
+    eq(ns.Plan().groups[2][3], "Lisa Brightwater-Forever")
+    eq(row("Lisa Brightwater"), nil, "planned players leave the guild list")
+    eq(page.groups[2].slots[3].label:GetText(), "Lisa Brightwater")
+    eq(page.groups[2].title:GetText(), "Group 2  |cffffffff1/5|r")
+    -- the same with the mouse: the game says which frame is under it
+    local max = row("Max Ironhide")
+    _G.GetMouseFoci = function() return { page.groups[1].slots[1] } end
+    max:GetScript("OnDragStart")(max)
+    max:GetScript("OnDragStop")(max)
+    eq(ns.Plan().groups[1][1], "Max Ironhide-Forever", "dropped where the mouse is")
+    -- click and click: pick Anna up, put her into group 1 slot 2
+    row("Anna Frost"):Click()
+    page.groups[1].slots[2]:Click()
+    eq(ns.Plan().groups[1][2], "Anna Frost-Forever")
+    -- drag a planned player onto another one: they swap places
+    local slot = page.groups[2].slots[3]
+    slot:GetScript("OnDragStart")(slot)
+    ns.PlanDrop(page.groups[1].slots[1])
+    eq(ns.Plan().groups[1][1], "Lisa Brightwater-Forever")
+    eq(ns.Plan().groups[2][3], "Max Ironhide-Forever", "Max took Lisa's old place")
+    -- a guild member dropped onto a taken slot replaces the one there
+    local tom = row("Tom Hammer")
+    tom:GetScript("OnDragStart")(tom)
+    ns.PlanDrop(page.groups[2].slots[3])
+    eq(ns.Plan().groups[2][3], "Tom Hammer-Forever")
+    eq(ns.PlanPlace("Max Ironhide"), nil, "Max is back in the guild list")
+    -- right click or a drop on the guild list takes a player out
+    page.groups[2].slots[3]:GetScript("OnClick")(page.groups[2].slots[3], "RightButton")
+    eq(ns.PlanPlace("Tom Hammer"), nil)
+    slot = page.groups[1].slots[2]
+    slot:GetScript("OnDragStart")(slot)
+    ns.PlanDrop(page.left)
+    eq(ns.PlanPlace("Anna Frost"), nil, "dragged back to the guild list")
+    -- double click puts a player into the first free place
+    for i = 1, 6 do
+        local r = row("Raider Number" .. i)
+        r:GetScript("OnDoubleClick")(r)
+    end
+    eq(#ns.PlanGroupNames(1), 5, "group 1 filled up")
+    eq(#ns.PlanGroupNames(2), 2, "then group 2")
+    -- a full group refuses a sixth by name
+    W.printed = {}
+    eq(ns.PlanPut("Anna Frost", 1), false)
+    assert(W.printed[#W.printed]:find("group 1 is full"), W.printed[#W.printed])
+    -- members have no Raid plan tab
+    W.canEdit = false
+    W.rank = 5
+    ns.ToggleStandings(ns.TAB.plan)
+    eq(ns.mainFrame.selectedTab, ns.TAB.standings)
+    eq(ns.mainFrame.Tabs[ns.TAB.plan]:IsShown(), false, "only for editors")
+    eq(ns.PlanPut("Anna Frost", 3), false, "and nothing can be changed by a member")
+    noErrors()
+end)
+
+test("raid plan: invite all, the party becomes a raid, everyone is moved into the planned group", function()
+    setup(bigGuild())
+    W.player = "Cel Dru"
+    -- the plan: Cel in group 1, Lisa and Max in group 2, 8 raiders in groups 1, 3 and 4
+    ns.PlanPut("Cel Dru", 1)
+    ns.PlanPut("Lisa Brightwater", 2)
+    ns.PlanPut("Max Ironhide", 2)
+    for i = 1, 4 do ns.PlanPut("Raider Number" .. i, 1) end
+    for i = 5, 8 do ns.PlanPut("Raider Number" .. i, 3) end
+    ns.PlanPut("Raider Number9", 4)
+    -- Ben is planned but offline
+    for _, r in ipairs(W.roster) do if r[1] == "Ben Swift" then r.offline = true end end
+    local keep = _G.GetGuildRosterInfo
+    _G.GetGuildRosterInfo = function(i)
+        local results = { keep(i) }
+        if W.roster[i] and W.roster[i].offline then results[9] = false end
+        return unpack(results)
+    end
+    ns.RebuildFromRoster()
+    ns.PlanPut("Ben Swift", 4)
+    local page = openPlanner()
+    eq(page.groups[4].slots[2].status, "offline")
+
+    -- alone: four invites go out, the rest waits for the raid
+    W.raid, W.inRaid = {}, false
+    _G.IsInGroup = function() return #W.raid > 1 end
+    W.printed = {}
+    local sent, offline = ns.InviteFromPlan()
+    eq(sent, 11, "everyone online except me")
+    eq(#offline, 1)
+    assert(W.printed[#W.printed]:find("not online, not invited: Ben Swift"), W.printed[#W.printed])
+    eq(#W.invites, 4, "a party takes four more")
+    eq(W.invites[1], "Raider Number1-Forever", "invited with the name the game knows")
+    eq(ns.PendingInvites(), 7)
+    eq(page.groups[1].slots[2].status, "invited")
+
+    -- the first one joins: the party becomes a raid, the rest is invited
+    W.raid = { "Cel Dru", "Raider Number1" }
+    ns.Fire("GROUP_ROSTER_UPDATE") W.flush()
+    eq(W.converted, true, "made a raid")
+    ns.Fire("GROUP_ROSTER_UPDATE") W.flush()
+    eq(#W.invites, 11, "everyone invited")
+    eq(ns.PendingInvites(), 0)
+
+    -- everyone joins into group 1 and 2, as the game puts them
+    W.raid = { "Cel Dru", "Raider Number1", "Raider Number2", "Raider Number3", "Raider Number4",
+        "Raider Number5", "Lisa Brightwater", "Max Ironhide", "Raider Number6", "Raider Number7", "Raider Number8", "Raider Number9" }
+    W.subgroups = {}
+    for i, name in ipairs(W.raid) do W.subgroups[name] = math.floor((i - 1) / 5) + 1 end
+    -- every roster update brings the next move, until all are in place
+    for _ = 1, 30 do
+        W.moves = 0
+        ns.Fire("GROUP_ROSTER_UPDATE") W.flush()
+        if W.moves == 0 then break end
+    end
+    for _, p in ipairs(ns.PlannedPlayers()) do
+        if W.subgroups[ns.ShortName(p.name)] then
+            eq(W.subgroups[ns.ShortName(p.name)], p.group, ns.ShortName(p.name) .. " in the planned group")
+        end
+    end
+    ns.RefreshStandings()
+    assert(page.summary:GetText():find("13 planned:  |cff40ff4012 in place|r"), page.summary:GetText())
+    noErrors()
+end)
+
+test("raid plan: sort groups needs the lead and waits for the end of a fight", function()
+    setup(bigGuild())
+    W.inRaid = true
+    W.raid = { "Cel Dru", "Lisa Brightwater", "Max Ironhide" }
+    W.subgroups = { ["Cel Dru"] = 1, ["Lisa Brightwater"] = 1, ["Max Ironhide"] = 1 }
+    ns.PlanPut("Lisa Brightwater", 3)
+    local page = openPlanner()
+    eq(page.groups[3].slots[1].status, "wrong", "in the raid, in another group")
+    eq(page.sort:IsEnabled(), true)
+    -- in a fight nothing moves, afterwards it does
+    W.combat = true
+    W.printed = {}
+    page.sort:Click()
+    eq(W.subgroups["Lisa Brightwater"], 1)
+    assert(W.printed[#W.printed]:find("groups are sorted after the fight"), W.printed[#W.printed])
+    W.combat = false
+    ns.Fire("PLAYER_REGEN_ENABLED")
+    eq(W.subgroups["Lisa Brightwater"], 3, "moved after the fight")
+    -- without the lead nothing can be moved or invited
+    W.notLeader = true
+    ns.PlanPut("Max Ironhide", 4)
+    W.printed = {}
+    page.sort:Click()
+    eq(W.subgroups["Max Ironhide"], 1)
+    assert(W.printed[#W.printed]:find("only the raid leader or an assistant"), W.printed[#W.printed])
+    eq(ns.InviteFromPlan(), 0)
+    -- take the current raid as the plan
+    W.notLeader = false
+    W.subgroups["Max Ironhide"] = 2
+    eq(ns.PlanFromRaid(), 3)
+    eq(ns.Plan().groups[1][1], "Cel Dru-Forever")
+    eq(ns.Plan().groups[3][1], "Lisa Brightwater-Forever")
+    eq(ns.Plan().groups[2][1], "Max Ironhide-Forever")
+    page.clear:Click()
+    eq(#ns.PlannedPlayers(), 0)
+    noErrors()
+end)
 
 print(string.format("\n%d passed, %d failed", passed, failed))
 os.exit(failed == 0 and 0 or 1)

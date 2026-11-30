@@ -103,6 +103,7 @@ local help = {
     "/rgf welcome  show the short introduction again",
     "/rgf discord  the standings as text for Discord, with the search and class of the window",
     "|cffffd100Guild leader|r",
+    "/rgf plan  open the raid plan, /rgf plan invite invites everyone planned, /rgf plan sort sorts the groups",
     "/rgf alts  open the Characters tab to link mains and alts, everyone else gets the list in chat",
     "/rgf editors  show who may change data",
     "/rgf editor add Cel Dru  let a player change data, any guild rank works",
@@ -355,6 +356,17 @@ function ns.Command(line)
     elseif cmd == "sync" then
         ns.RequestRoster()
         ns.Sync()
+
+    elseif cmd == "plan" then
+        if not needOfficer() then return end
+        local sub = (w[2] or ""):lower()
+        if sub == "invite" then
+            ns.InviteFromPlan()
+        elseif sub == "sort" then
+            ns.ArrangeGroups(true)
+        else
+            ns.ToggleStandings(ns.TAB.plan)
+        end
 
     elseif cmd == "alts" then
         if ns.CanManageEditors() then

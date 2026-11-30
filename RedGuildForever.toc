@@ -2,7 +2,7 @@
 ## Title: |cffc41e3aRed Guild|r EPGP
 ## Notes: EPGP loot system for our guild on World of Warcraft Forever. Every change is kept and shared with Sync.
 ## Author: Dominik
-## Version: 2.5.1
+## Version: 2.6.0
 ## X-License: MIT
 ## SavedVariables: RedGuildForeverDB
 ## SavedVariablesPerCharacter: RedGuildForeverBackup
@@ -21,5 +21,6 @@ Raid.lua
 UI.lua
 Popups.lua
 LootWindow.lua
+Planner.lua
 Minimap.lua
 Commands.lua
