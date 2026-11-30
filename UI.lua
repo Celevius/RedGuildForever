@@ -743,9 +743,9 @@ end
 local function refreshSyncPage(page)
     local lines = {}
     if not ns.HasData() then
-        table.insert(lines, "|cffff8040No data loaded yet.|r Click Sync now to get it from the editors.")
+        table.insert(lines, "|cffff8040No data yet.|r Sync brings it from the editors online.")
         if ns.CanEdit() then
-            table.insert(lines, "If your guild is new, click Start fresh. If you used version 1.3 or older, import the officer notes.")
+            table.insert(lines, "If your guild is new, just start: give EP, link alts or start a raid. If you used version 1.3 or older, import the officer notes.")
         end
     else
         local count, changes = 0, 0
@@ -776,7 +776,7 @@ local function refreshSyncPage(page)
     end
     page.state:SetText(table.concat(lines, "\n"))
     local editor, hasData = ns.CanEdit(), ns.HasData()
-    page.fresh:SetShown(editor and not hasData)
+    page.fresh:SetShown(false) -- not needed since 2.0, an editor can start right away
     page.notes:SetShown(editor and not hasData)
     page.decay:SetShown(editor and hasData)
     page.import:SetShown(editor)

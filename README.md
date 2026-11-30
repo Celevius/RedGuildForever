@@ -2,7 +2,7 @@
 
 An EPGP loot addon for our guild on World of Warcraft Forever. It follows the guild loot rule book, so the addon and the Discord rules always agree.
 
-Version 2.5.0, updated on 15 November 2026 for World of Warcraft Forever 1.60.1 (interface 16001).
+Version 2.5.1, updated on 30 November 2026 for World of Warcraft Forever 1.60.1 (interface 16001).
 
 ## What it does
 
@@ -44,7 +44,7 @@ The points are saved in the addon's own save file, `WTF\Account\<your account>\S
 * A transfer that arrives with a piece missing is thrown away and asked for again
 * The bench, the rules, fixed prices, the editor list and the history are shared too
 
-**Safety.** If the addon starts without data, editors cannot change anything until they click **Sync** or confirm **Start fresh**. That way an empty save file can never overwrite the real points.
+**Starting out.** A new guild needs nothing to set up. The guild leader and the editors can give EP, link alts and start a raid right away, also when the addon has no data yet. Sync only adds changes and never overwrites, so an empty save file can never wipe the real points.
 
 **Automatic backup.** Ten minutes after changes, at the end of a raid and when you log out, the addon writes a backup into a second save file of your character, `WTF\Account\<your account>\<realm>\<character>\SavedVariables\RedGuildForever.lua`. The newest three are kept. If the main save file comes back empty, the newest backup is put back by itself and sync brings the newest changes. The **Data** tab shows the date and has **Restore automatic backup**.
 
@@ -267,7 +267,6 @@ Editors who are not the guild leader link alts in the player editor or with `/rg
 | `/rgf sync` | sync the data with everyone online |
 | `/rgf export` | open the Data tab with the backup |
 | `/rgf discord` | the standings as text for Discord |
-| `/rgf fresh` | start with empty data for a new guild |
 | `/rgf bid` | open the Loot Master window |
 | `/rgf test` | turn test mode on or off |
 | `/rgf settings` | open the settings in the game's Options |
