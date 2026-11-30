@@ -2,7 +2,7 @@
 
 An EPGP loot addon for our guild on World of Warcraft Forever. It follows the guild loot rule book, so the addon and the Discord rules always agree.
 
-Version 2.5.1, updated on 30 November 2026 for World of Warcraft Forever 1.60.1 (interface 16001).
+Version 2.6.0, updated on 30 November 2026 for World of Warcraft Forever 1.60.1 (interface 16001).
 
 ## What it does
 
@@ -197,9 +197,24 @@ Turn it on in the game's Options under **AddOns**, **Red Guild EPGP**, or with `
 * **Raid** with **Start raid** and **End raid**, the bench and the loot of the raid. Editors can add their target to the bench or clear it
 * **EPGP history** with every EP and GP change of every editor: raid EP, the on time bonus, decay, edits, alt links and undos. A search box finds a player, an editor or a kind of change. GP from loot is left out, tick **Also show GP from loot** to see it here too. Editors can undo any change with **Undo** in its row, also an old one or one of another editor. Undone changes stay in the list, marked as undone
 * **Data** with sync, the weekly decay, the backups and the imports
+* **Raid plan**, for editors: put the raid together in eight groups, invite everyone with one click, and every player is moved into the planned group. See [Raid plan](#raid-plan) below
 * **Characters**, only for the guild leader, to link mains and alts and to pick the editors. See [Alts](#for-editors) below
 
 **Key bindings.** In the game's key binding settings, under **Red Guild EPGP**, you can set keys to open the standings, open the Loot Master window, and to bid Main Spec, Off Spec or Pass.
+
+## Raid plan
+
+Editors plan the raid in the **Raid plan** tab of the `/rgf` window, or with `/rgf plan`.
+
+1. The left side lists the guild, online players by default. Drag a name into a slot of one of the eight groups. You can also click a name and then click a slot, or double click a name to put it into the first group with room
+2. Drag a planned player onto another slot to move him, onto another player to swap the two. Right click a slot, or drag the name back onto the guild list, to take a player out
+3. **Take the current raid** starts the plan from the raid you have, **Clear** empties it
+4. Click **Invite all**. Everyone planned who is online gets an invite. When you are alone, the first four are invited, the group becomes a raid as soon as one of them joins, then the rest is invited
+5. Every player who joins is moved into the group you planned. When a group is full, the player there who is not planned for it swaps with him. **Sort groups** does the same by hand, for example after you changed the plan
+
+Each slot shows where the player is: **ok** in the right group, **in 3** in the raid but in group 3, **inv** invited, **off** offline. The line below the groups counts them.
+
+Only the raid leader can invite, and the raid leader or an assistant can move players. During a fight the game does not let addons move players, the groups are sorted right after it. The plan is saved on your computer for your guild, every raid leader keeps his own.
 
 ## Settings and rules
 
@@ -259,6 +274,7 @@ Editors who are not the guild leader link alts in the player editor or with `/rg
 | `/rgf gp Cel Dru 100` | give or take GP |
 | `/rgf alt Cel Rog, Cel Dru` | link the alt Cel Rog to the main Cel Dru, they share points from now on |
 | `/rgf unalt Cel Rog` | the alt becomes a main again |
+| `/rgf plan` | open the raid plan, `plan invite` invites everyone planned, `plan sort` sorts the groups |
 | `/rgf alts` | the guild leader opens the Characters tab, everyone else gets the list of mains and alts in chat |
 | `/rgf decay` | weekly decay, asks before it runs |
 | `/rgf undo` | undo your newest change |

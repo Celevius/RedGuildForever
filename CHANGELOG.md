@@ -2,6 +2,16 @@
 
 All changes to Red Guild EPGP, newest version first.
 
+## 2.6.0 (30 November 2026)
+
+### Added
+* **Raid plan** for editors, a new tab in the `/rgf` window. Drag guild members into the eight groups of the raid, or click a name and then a slot. Drag a planned player onto another to swap them, right click to take him out
+* **Invite all** invites everyone planned who is online. Alone, the first four are invited, the group becomes a raid as soon as one joins, then the rest follows
+* **Every player who joins is moved into the planned group.** When a group is full, a player who is not planned for it swaps places. **Sort groups** does it by hand, during a fight it waits until the fight is over
+* Each slot shows whether the player is in the right group, in another one, invited or offline
+* **Take the current raid** makes the plan from the raid as it is, **Clear** empties it
+* `/rgf plan`, `/rgf plan invite` and `/rgf plan sort`
+
 ## 2.5.1 (30 November 2026)
 
 ### Fixed

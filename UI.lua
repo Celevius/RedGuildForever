@@ -1730,6 +1730,7 @@ local function buildMain()
         buildRaidPage(f.Inset),
         buildHistoryPage(f.Inset),
         buildSyncPage(f.Inset),
+        ns.BuildPlannerPage(f.Inset),
         ns.BuildCharactersPage(f.Inset),
     }
 
@@ -1786,7 +1787,7 @@ local function buildMain()
     end)
     add:SetPoint("RIGHT", clear, "LEFT", -2, 0)
 
-    tabs(f, name, { "Standings", "Loot history", "Raid", "EPGP history", "Data", "Characters" }, showPage)
+    tabs(f, name, { "Standings", "Loot history", "Raid", "EPGP history", "Data", "Raid plan", "Characters" }, showPage)
     f:HookScript("OnShow", function() showPage(f.selectedTab or 1) end)
     return f
 end
@@ -2088,6 +2089,8 @@ function ns.RefreshStandings()
         refreshSyncPage(main.pages[T.data])
     elseif tab == T.characters then
         count = ns.RefreshCharactersPage(main.pages[T.characters])
+    elseif tab == T.plan then
+        count = ns.RefreshPlannerPage(main.pages[T.plan])
     end
     setTitle(main, ns.IsTest() and "Red Guild EPGP  |cffff8040Test mode|r" or "Red Guild EPGP")
     main.lootMaster:SetShown(ns.CanEdit())
@@ -2109,6 +2112,8 @@ function ns.RefreshStandings()
         status = "Every EP and GP change of every editor"
     elseif tab == T.data then
         status = "Sync, decay and backup"
+    elseif tab == T.plan then
+        status = "Plan the groups, then invite everyone with one click"
     elseif tab == T.characters then
         status = count .. " characters are linked as alts. Alts share the points of their main"
     elseif not ns.HasData() then

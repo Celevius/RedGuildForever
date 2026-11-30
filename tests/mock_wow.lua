@@ -56,7 +56,7 @@ M.knownEvents = {
     ADDON_LOADED = true, GUILD_ROSTER_UPDATE = true, PLAYER_GUILD_UPDATE = true,
     CHAT_MSG_ADDON = true, CHAT_MSG_SYSTEM = true, CHAT_MSG_WHISPER = true,
     LOOT_OPENED = true, LOOT_SLOT_CLEARED = true, LOOT_CLOSED = true,
-    PLAYER_LOGOUT = true, GROUP_ROSTER_UPDATE = true, GET_ITEM_INFO_RECEIVED = true,
+    PLAYER_LOGOUT = true, GROUP_ROSTER_UPDATE = true, GET_ITEM_INFO_RECEIVED = true, PLAYER_REGEN_ENABLED = true,
 }
 M.registered = {}
 
@@ -166,7 +166,34 @@ function M.install()
     _G.IsInRaid = function() return M.inRaid end
     _G.IsInGroup = function() return M.inRaid end
     _G.GetNumGroupMembers = function() return #M.raid end
-    _G.GetRaidRosterInfo = function(i) return M.raid[i] end
+    -- name, rank, subgroup, level, class, fileName, zone, online
+    _G.GetRaidRosterInfo = function(i)
+        local name = M.raid[i]
+        if not name then return nil end
+        return name, 0, M.subgroups and M.subgroups[name] or 1, 60, "Class", "WARRIOR", "Zone", true
+    end
+    -- the raid leader's tools: invites, raid and groups
+    M.invites, M.subgroups = {}, {}
+    _G.C_PartyInfo = {
+        InviteUnit = function(name) table.insert(M.invites, name) end,
+        ConvertToRaid = function() M.inRaid = true M.converted = true end,
+    }
+    _G.SetRaidSubgroup = function(i, g)
+        local name = M.raid[i]
+        local count = 0
+        for _, n in ipairs(M.raid) do if (M.subgroups[n] or 1) == g then count = count + 1 end end
+        assert(count < 5, "the game refuses a move into a full group")
+        M.subgroups[name] = g
+        M.moves = (M.moves or 0) + 1
+    end
+    _G.SwapRaidSubgroup = function(i, j)
+        local a, b = M.raid[i], M.raid[j]
+        M.subgroups[a], M.subgroups[b] = M.subgroups[b] or 1, M.subgroups[a] or 1
+        M.moves = (M.moves or 0) + 1
+    end
+    _G.UnitIsGroupLeader = function() return not M.notLeader end
+    _G.UnitIsGroupAssistant = function() return false end
+    _G.InCombatLockdown = function() return M.combat == true end
     _G.GetNumGuildMembers = function() return #M.roster end
     _G.GetGuildRosterInfo = function(i)
         local r = M.roster[i]
