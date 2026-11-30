@@ -768,17 +768,19 @@ test("points live in the save file per guild, never in officer notes", function(
     eq(ns.HasData(), true)
 end)
 
-test("without loaded data officers cannot change anything until sync or start fresh", function()
+test("an editor can start in a guild without data, nothing is blocked", function()
     setup({ { "Cel Dru", 0, "", "DRUID" }, { "Lisa Brightwater", 2, "", "PRIEST" } })
     ns.Data().started = nil
     eq(ns.HasData(), false)
-    eq(ns.Adjust("Lisa Brightwater", 100, 0), nil, "blocked")
-    assert(W.printed[#W.printed]:find("no EPGP data loaded yet"), W.printed[#W.printed])
-    ns.Command("fresh")
-    eq(W.popup, "REDGUILDFOREVER_FRESH", "asks before starting fresh")
-    StaticPopupDialogs["REDGUILDFOREVER_FRESH"].OnAccept()
+    assert(ns.Adjust("Lisa Brightwater", 100, 0), "not blocked anymore")
+    eq(note("Lisa Brightwater"), "100,100")
     eq(ns.HasData(), true)
-    assert(ns.Adjust("Lisa Brightwater", 100, 0))
+    -- right after login the game may not know the guild yet: refused, nothing gets lost
+    local keep = _G.GetGuildInfo
+    _G.GetGuildInfo = function() return nil end
+    eq(ns.Adjust("Lisa Brightwater", 100, 0), nil)
+    assert(W.printed[#W.printed]:find("the game has not loaded your guild yet"), W.printed[#W.printed])
+    _G.GetGuildInfo = keep
     eq(note("Lisa Brightwater"), "100,100")
 end)
 
@@ -2991,6 +2993,72 @@ test("the Characters tab: the guild leader picks editors with a click", function
     assert(ns.OpenSettings("settings").editorList:GetText():find("Tom Spark"), "the Options show the same list")
     noErrors()
 end)
+
+-- a production guild: no test mode, no data yet, the name comes in two parts like Forever sends it
+test("production: a new guild, the guild leader links alts and runs everything outside test mode", function()
+    setup(guild())
+    wipe(ns.Base()) wipe(ns.Data().events)
+    ns.Data().started = nil
+    ns.Invalidate()
+    W.units.player = { "Cel", "Dru" }
+    W.rank = 0
+    eq(ns.IsTest(), false)
+    eq(ns.HasData(), false, "a guild that never used the addon")
+    W.printed = {}
+    -- link an alt in the Characters tab
+    ns.ToggleStandings(ns.TAB.characters)
+    local page = ns.mainFrame.pages[ns.TAB.characters]
+    for i, c in ipairs(page.shown) do
+        if ns.ShortName(c.name) == "Max Ironhide" then page.list:Row(i):Click() end
+    end
+    eq(page.selected, "Max Ironhide-Forever")
+    local linked
+    for i = 1, 8 do
+        local row = page.candidates:Row(i)
+        if rawget(row, "name") == "Ben Swift-Forever" then row.link:Click() linked = true end
+    end
+    assert(linked, "Ben is in the list to link")
+    eq(note("Ben Swift"), "@Max Ironhide", "linked outside test mode: " .. table.concat(W.printed, " | "))
+    -- editors
+    for i, c in ipairs(page.shown) do
+        if ns.ShortName(c.name) == "Anna Frost" then page.list:Row(i):Click() end
+    end
+    page.editor:Click()
+    eq(ns.IsEditor("Anna Frost"), true, "made an editor")
+    -- the rest of a raid night
+    W.inRaid = true
+    W.raid = { "Cel Dru", "Lisa Brightwater", "Max Ironhide", "Pug Guest" }
+    ns.SetSetting("confirmAward", false)
+    assert(ns.StartRaid(), "start raid")
+    eq(note("Lisa Brightwater"), "25,100")
+    ns.BenchAdd("Tom Hammer")
+    eq(ns.Bench()[1], "Tom Hammer-Forever")
+    local a = ns.StartAuction(W.link(61, "Prod Ring"))
+    ns.RecordBid("Lisa Brightwater", "MS")
+    ns.RecordBid("Ben Swift", "MS")
+    ns.CloseBidding(a)
+    assert(ns.Award("Lisa Brightwater"), "award")
+    eq(note("Lisa Brightwater"), "25,200")
+    local b = ns.StartAuction(W.link(62, "Prod Helm"))
+    ns.RecordBid("Pug Guest", "MS")
+    assert(ns.Award("Pug Guest"), "award to a guest")
+    assert(ns.EndRaid(), "end raid")
+    eq(note("Lisa Brightwater"), "125,200")
+    eq(note("Tom Hammer"), "100,100", "the bench got the raid EP")
+    assert(ns.SetRules({ raidEP = 150 }), "rules")
+    assert(ns.SetPriceOverride(W.link(63, "Fixed"), 333), "fixed price")
+    assert(ns.SetExactPoints("Max Ironhide", 500, 200, "fix"), "editor")
+    assert(ns.Adjust("Max Ironhide", 10, 0), "ep")
+    assert(ns.Undo(), "undo")
+    eq(ns.Decay() > 0, true, "decay")
+    assert(ns.UnsetAlt("Ben Swift"), "unlink")
+    eq(#ns.LootHistory(), 2)
+    for _, p in ipairs(W.printed) do
+        assert(not p:find("no EPGP data loaded") and not p:find("only the guild leader"), "refused: " .. p)
+    end
+    noErrors()
+end)
+
 
 print(string.format("\n%d passed, %d failed", passed, failed))
 os.exit(failed == 0 and 0 or 1)

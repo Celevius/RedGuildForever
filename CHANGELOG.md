@@ -2,6 +2,15 @@
 
 All changes to Red Guild EPGP, newest version first.
 
+## 2.5.1 (30 November 2026)
+
+### Fixed
+* **Nothing could be changed in a guild without data, outside test mode.** Linking alts, giving EP, starting a raid, awarding loot, rules and decay were all refused with "no EPGP data loaded yet". Test mode never showed it, because it works on a copy that counts as filled. The guild leader and the editors can now start right away
+* Right after login, when the game does not know the guild yet, a change is refused with a clear message instead of being lost
+
+### Changed
+* **Start fresh** is gone, a new guild just starts. The check came from before 2.0, when an empty save file could overwrite the real points. Since 2.0 sync only adds changes, so that can no longer happen
+
 ## 2.5.0 (15 November 2026)
 
 ### Added

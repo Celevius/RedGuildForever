@@ -385,7 +385,8 @@ function ns.Command(line)
 
     elseif cmd == "fresh" then
         if not needOfficer() then return end
-        if StaticPopup_Show then StaticPopup_Show("REDGUILDFOREVER_FRESH") end
+        ns.StartFresh()
+        ns.Print("you can start right away, no need to start fresh anymore")
 
     elseif cmd == "test" then
         ns.SetTestMode(not ns.IsTest())

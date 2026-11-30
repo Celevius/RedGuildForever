@@ -298,14 +298,17 @@ function ns.SetEditor(name, on)
 end
 
 -- Every change goes through here, it explains why a change is not possible.
+-- Empty data is no reason to refuse: since 2.0 every change is kept on its
+-- own and sync only adds what is missing, so starting with empty data can
+-- never overwrite the points of somebody else.
 function ns.CanChange()
-    if not ns.CanEdit() then
-        ns.Print("only the guild leader and editors can change points")
+    -- right after login the game may not know the guild yet, a change then would be lost
+    if not ns.IsTest() and IsInGuild and IsInGuild() and not ns.GuildKey() then
+        ns.Print("the game has not loaded your guild yet, try again in a moment")
         return false
     end
-    if not ns.HasData() then
-        ns.Print("no EPGP data loaded yet. Click Sync to get it from the editors, or Start fresh if your guild is new")
-        ns.Fire("RGF_NEEDS_DATA")
+    if not ns.CanEdit() then
+        ns.Print("only the guild leader and editors can change points")
         return false
     end
     return true
