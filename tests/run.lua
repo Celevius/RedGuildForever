@@ -2028,13 +2028,37 @@ test("an item the character cannot use, and cards that remember their place", fu
     setup(guild())
     W.canEdit = false
     W.rank = 5
-    _G.C_PlayerInfo = { CanUseItem = function(id) return id ~= 90 end }
-    ns.Fire("CHAT_MSG_ADDON", ns.prefix, "A^313131^30^100^1^" .. W.link(90, "Plate Helm"), "RAID", "Anna Frost")
+    -- the game's own "can use" answers no for every piece of gear, it must not matter anymore
+    _G.C_PlayerInfo = { CanUseItem = function() return false end }
+    -- the tooltip of a plate helm for a rogue: "Plate" in red on the right
+    local RED, WHITE = { r = 1, g = 0.125, b = 0.125 }, { r = 1, g = 1, b = 1 }
+    _G.C_TooltipInfo = { GetHyperlink = function(link)
+        local plate = link:find("Plate Helm", 1, true)
+        return { lines = {
+            { leftText = "Helm", leftColor = { r = 0.64, g = 0.21, b = 0.93 } },
+            { leftText = "Head", leftColor = WHITE, rightText = plate and "Plate" or "Leather", rightColor = plate and RED or WHITE },
+            { leftText = "120 Armor", leftColor = WHITE },
+        } }
+    end }
+    eq(ns.CanUseItem(W.link(91, "Leather Helm")), true, "leather is fine for a rogue")
+    eq(ns.CanUseItem(W.link(90, "Plate Helm")), false, "plate has the red line")
+    ns.Fire("CHAT_MSG_ADDON", ns.prefix, "A^323232^30^100^1^" .. W.link(91, "Leather Helm"), "RAID", "Anna Frost")
     local c = ns.bidCards[1]
-    eq(c.ms:IsEnabled(), false, "main spec is greyed out")
-    eq(c.os:IsEnabled(), true)
-    assert(c.note:GetText():find("You cannot use this item"), c.note:GetText())
-    eq(ns.AnswerFirstBid("MS"), false, "the key does nothing either")
+    eq(c.ms:IsEnabled(), true, "main spec works on gear the character can wear")
+    assert(c.note:GetText():find("Your priority"), c.note:GetText())
+    c.pass:Click()
+    ns.Fire("CHAT_MSG_ADDON", ns.prefix, "A^313131^30^100^1^" .. W.link(90, "Plate Helm"), "RAID", "Anna Frost")
+    c = ns.bidCards[1]
+    eq(c.ms:IsEnabled(), true, "never blocked, the check can be wrong")
+    assert(c.note:GetText():find("You may not be able to use this item"), c.note:GetText())
+    W.comms = {}
+    assert(ns.AnswerFirstBid("MS"), "the key bids main spec too")
+    eq(W.comms[1].msg, "B^313131^MS")
+    -- without a tooltip from the game there is no warning at all
+    _G.C_TooltipInfo = nil
+    eq(ns.CanUseItem(W.link(90, "Plate Helm")), nil)
+    ns.Command("rebid")
+    c = ns.bidCards[1]
     -- drag the card somewhere else, the place is saved
     c:GetScript("OnDragStart")(c)
     local mover = c:GetParent()
