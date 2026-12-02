@@ -81,15 +81,27 @@ local CARD_WIDTH, CARD_HEIGHT = 348, 76
 local anchor
 local cards = {}
 
--- true or false when the game knows whether this character can use the item, nil when not
+-- The game writes in red on the tooltip what this character cannot use:
+-- an armor type it cannot wear ("Plate" for a rogue), a weapon it cannot
+-- use, another class, a too high level.
+local function isRed(color)
+    if type(color) ~= "table" then return false end
+    local r, g, b = color.r, color.g, color.b
+    if type(r) ~= "number" and color.GetRGB then r, g, b = color:GetRGB() end
+    return type(r) == "number" and r > 0.9 and (g or 1) < 0.25 and (b or 1) < 0.25
+end
+
+-- false when the tooltip of the item has a red line, true when it has none,
+-- nil when the game gives no tooltip. Only a hint: bidding is never blocked.
 function ns.CanUseItem(link)
-    local itemID = ns.ItemInfo(link)
-    if not itemID then return nil end
-    if C_PlayerInfo and C_PlayerInfo.CanUseItem then
-        local ok, usable = pcall(C_PlayerInfo.CanUseItem, itemID)
-        if ok and type(usable) == "boolean" then return usable end
+    if type(link) ~= "string" or not (C_TooltipInfo and C_TooltipInfo.GetHyperlink) then return nil end
+    local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
+    if not ok or type(data) ~= "table" or type(data.lines) ~= "table" or #data.lines == 0 then return nil end
+    for i, line in ipairs(data.lines) do
+        -- the first line is the name in the color of the quality, never a warning
+        if i > 1 and (isRed(line.leftColor) or isRed(line.rightColor)) then return false end
     end
-    return nil
+    return true
 end
 
 -- The cards to show: open items that still wait for an answer, lowest number first
@@ -148,7 +160,8 @@ local function buildCard(i)
     c.ms:SetScript("OnEnter", function(self)
         if not c.unusable then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Your character cannot use this item", 1, 0.3, 0.3)
+        GameTooltip:SetText("The item's tooltip has a red line", 1, 0.3, 0.3)
+        GameTooltip:AddLine("Your character may not be able to use it, for example the armor type. You can still bid.", 1, 1, 1, true)
         GameTooltip:Show()
     end)
     c.ms:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -199,11 +212,12 @@ local function fillCard(c, inc, total)
     if inc.owner ~= me and ns.members[inc.owner] == nil then
         note = "You are a guest: the guild goes first, guests roll and pay nothing."
     end
+    -- only a warning: the check can be wrong, so nobody is kept from bidding
     c.unusable = ns.CanUseItem(inc.link) == false
-    if c.unusable then note = "|cffff5555You cannot use this item.|r  " .. price .. " GP" end
+    if c.unusable then note = "|cffff8040You may not be able to use this item.|r  " .. price .. " GP" end
     c.note:SetText(note)
 
-    c.ms:SetEnabled(not c.unusable)
+    c.ms:SetEnabled(true)
     c.os:SetEnabled(true)
     c.ms:SetText(inc.myBid == "MS" and "|cff40ff40Main Spec|r" or "Main Spec")
     c.os:SetText(inc.myBid == "OS" and "|cff40ff40Off Spec|r" or "Off Spec")
@@ -264,7 +278,6 @@ end
 function ns.AnswerFirstBid(spec)
     local c = cards[1]
     if not (c and c:IsShown() and c.inc) then return false end
-    if spec == "MS" and c.unusable then return false end
     answer(c, spec)
     return true
 end

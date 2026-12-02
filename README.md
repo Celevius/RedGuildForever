@@ -2,7 +2,7 @@
 
 An EPGP loot addon for our guild on World of Warcraft Forever. It follows the guild loot rule book, so the addon and the Discord rules always agree.
 
-Version 2.6.0, updated on 30 November 2026 for World of Warcraft Forever 1.60.1 (interface 16001).
+Version 2.6.1, updated on 2 December 2026 for World of Warcraft Forever 1.60.1 (interface 16001).
 
 ## What it does
 
@@ -120,7 +120,7 @@ You never need to type a command. Click the coin button at the minimap.
 ## For raiders
 
 * When loot is up for bids, a small card shows up above your action bars, one card for each item. It shows the item, the price, and your priority now and after a win. Click **Main Spec**, **Off Spec** or **Pass** and the card goes away. To change a bid while bidding is open, type `/rgf rebid`
-* When the game knows that your character cannot use the item, the card says so and **Main Spec** is greyed out
+* When the item's tooltip has a red line, for example **Plate** for a rogue, the card warns that you may not be able to use it. You can still bid, the warning never blocks a button
 * Drag a card or the winner popup anywhere you like, the place is remembered. `/rgf resetpos` puts them back
 * You can bid with keys: the game's key bindings have **Bid Main Spec**, **Bid Off Spec** and **Pass** under **Red Guild EPGP**. They answer the lowest card
 * When an item is given out, a small popup at the top of the screen shows everyone with the addon who won it, the item and the price. It goes away after five seconds, or right away with a click. You can turn it off in the game's Options under **AddOns**, **Red Guild EPGP** with **Show a popup with the winner when loot is given out**

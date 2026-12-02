@@ -2,6 +2,14 @@
 
 All changes to Red Guild EPGP, newest version first.
 
+## 2.6.1 (2 December 2026)
+
+### Fixed
+* **Main Spec was greyed out on every item for some characters**, for example a rogue could not bid main spec on any gear. The check asked a game function that turned out to answer for items with a "use" effect, not for gear you wear. It now reads the item's tooltip, where the game marks in red what your character cannot use, like **Plate** for a rogue
+
+### Changed
+* The check only warns: Main Spec is never blocked anymore, also not on the key binding. The card says "You may not be able to use this item" and you decide
+
 ## 2.6.0 (30 November 2026)
 
 ### Added
